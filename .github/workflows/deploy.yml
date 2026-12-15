@@ -1,0 +1,53 @@
+name: deploy
+# Manual only. Needs an AWS role for GitHub OIDC (secret AWS_DEPLOY_ROLE_ARN) and a GitHub
+# environment with required reviewers. Without the secret the job stops before touching AWS.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, prod]
+        default: staging
+      image_tag:
+        description: Commit SHA of images already published by ci-cd
+        required: true
+      apply:
+        description: Apply the plan (otherwise plan only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        working-directory: infra/terraform
+    env:
+      TF_VAR_environment: ${{ inputs.environment }}
+      HAS_ROLE: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check AWS access is configured
+        if: env.HAS_ROLE != 'true'
+        run: |
+          echo "::error::AWS_DEPLOY_ROLE_ARN is not set. Nothing was deployed."
+          exit 1
+      - name: Image references (GHCR needs lowercase)
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "TF_VAR_backend_image=${prefix}/backend:${{ inputs.image_tag }}" >> "$GITHUB_ENV"
+          echo "TF_VAR_frontend_image=${prefix}/frontend:${{ inputs.image_tag }}" >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=treasury/${{ inputs.environment }}.tfstate" -backend-config="region=us-east-1"
+      - run: terraform plan -out=tfplan
+      - if: inputs.apply
+        run: terraform apply -auto-approve tfplan

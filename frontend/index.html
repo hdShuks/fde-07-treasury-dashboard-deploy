@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Larkspur Treasury Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Larkspur Treasury</h1>
+    <span id="env" class="pill"></span>
+    <span class="note">Fictional bank, synthetic data</span>
+  </header>
+  <main>
+    <section class="kpis" id="kpis"></section>
+    <section class="grid">
+      <article>
+        <h2>Alerts</h2>
+        <ul id="alerts"></ul>
+      </article>
+      <article>
+        <h2>USDL stablecoin reserves</h2>
+        <svg id="spark" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
+        <dl id="reserve"></dl>
+      </article>
+      <article class="wide">
+        <h2>Liquidity runway by currency</h2>
+        <table><thead><tr><th>Currency</th><th>Balance</th><th>Avg net outflow / day</th><th>Runway (days)</th><th>Status</th></tr></thead><tbody id="liq"></tbody></table>
+      </article>
+      <article class="wide">
+        <h2>Accounts</h2>
+        <table><thead><tr><th>Account</th><th>Type</th><th>Currency</th><th>Balance</th><th>USD equivalent</th></tr></thead><tbody id="acct"></tbody></table>
+      </article>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
